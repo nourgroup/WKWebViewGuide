@@ -72,6 +72,7 @@ class MainWebViewController: UIViewController, WKScriptMessageHandler, WKNavigat
         contentController.add(self, name: "ConversationToken")
         contentController.add(self, name: "DeleteConversationToken")
         contentController.add(self, name: "iosListener")
+        contentController.add(self, name: "cookieHandler")
         //self.webview?.configuration.userContentController.add(self, name: "iosListener") // doesn't work
         
         let config = WKWebViewConfiguration()
@@ -97,12 +98,32 @@ class MainWebViewController: UIViewController, WKScriptMessageHandler, WKNavigat
             webview.bottomAnchor.constraint(equalTo: webviewContainer.bottomAnchor)
         ])
         
-        // Load local HTML or remote URL
-        if let fileURL = Bundle.main.url(forResource: "index", withExtension: "html") {
-            let request = URLRequest(url: fileURL)
-            mainNavigation = webview.load(request)
-        } else if let url = URL(string: "https://www.google.com") {
-            let request = URLRequest(url: url)
+        // 2. ALSO store it in the WKWebView cookie store – this makes the cookie
+        //     available to *all* subsequent navigations, redirects, XHR, fetch, etc.
+        let cookie1 = HTTPCookie(properties: [
+            .domain   : "ng-plus.com",
+            .path     : "/iOSTest",
+            .name     : "session_id",
+            .value    : "ABC123",
+            .secure   : true,// if you load over HTTPS
+            .expires  : Date(timeIntervalSinceNow: 3600)
+        ])!
+
+        let cookie2 = HTTPCookie(properties: [
+            .domain   : "ng-plus.com",
+            .path     : "/iOSTest",
+            .name     : "logged_in",
+            .secure   : true,// if you load over HTTPS
+            .value    : "sss"
+        ])!
+        let cookieStore = config.websiteDataStore.httpCookieStore
+        cookieStore.setCookie(cookie1) { }
+        cookieStore.setCookie(cookie2) { }
+        
+        if let url = URL(string: "https://ng-plus.com/iOSTest") {
+            var request = URLRequest(url: url)
+            // 1. HTTP header (works for the initial request)
+            request.addValue("session_id=ABC123; logged_in=true", forHTTPHeaderField: "Cookie")
             mainNavigation = webview.load(request)
         }
     }
@@ -127,7 +148,6 @@ class MainWebViewController: UIViewController, WKScriptMessageHandler, WKNavigat
         if message.name == "iosListener" {
             if let messageBody = message.body as? String {
                 print("Message from JS: \(messageBody)")
-                
                 // Respond back to JS
                 let responseScript = "receiveMessageFromiOS('Swift received: \(messageBody)')"
                 self.webview?.evaluateJavaScript(responseScript, completionHandler: { result, error in
@@ -136,6 +156,8 @@ class MainWebViewController: UIViewController, WKScriptMessageHandler, WKNavigat
                     }
                 })
             }
+        } else if message.name == "" {
+            
         }
     }
     
@@ -173,3 +195,10 @@ class MainWebViewController: UIViewController, WKScriptMessageHandler, WKNavigat
 //window.webkit.messageHandlers.ConversationToken.postMessage("Hello from JS!");
 //        //webView.evaluateJavaScript("window.webkit?.messageHandlers?.ConversationToken?.postMessage?.('Page ready!')")
 //{ _, error in if let error = error { print("JS error: \(error)") } }
+// Load local HTML or remote URL
+/*if let fileURL = Bundle.main.url(forResource: "index", withExtension: "html") {
+    var request = URLRequest(url: fileURL)
+    // 1. HTTP header (works for the initial request)
+    request.addValue("session_id=ABC123; logged_in=true", forHTTPHeaderField: "Cookie")
+    mainNavigation = webview.load(request)
+}*/

@@ -2,13 +2,20 @@
 <html>
 <head>
     <title>WebView iOS Example</title>
-    <meta http-equiv="refresh" content="5; url=https://google.com">
+    <!--<meta http-equiv="refresh" content="5; url=https://google.com">-->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>
         document.addEventListener("DOMContentLoaded", function() {
+            
             const button = document.getElementById("myButton");
             button.addEventListener("click", function() {
+                /*const sessionId = getCookie('session_id');   // "ABC123"
+                const loggedIn  = getCookie('logged_in');    // "true"
+
+                // ---- YOUR CUSTOM LOGIC HERE ----
+                console.log('session_id =', sessionId);
+                console.log('logged_in  =', loggedIn);*/
                 // Send message to Swift
                 if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.iosListener) {
                     window.webkit.messageHandlers.iosListener.postMessage('{"msg", "hello?"}');
