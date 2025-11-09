@@ -11,7 +11,9 @@ import SwiftUI
 struct WebViewWKGuideApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            VStack {
+                UIKitViewControllerWrapper().edgesIgnoringSafeArea(.all) // Optional
+            }
         }
     }
 }
