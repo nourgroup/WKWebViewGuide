@@ -102,7 +102,7 @@ class MainWebViewController: UIViewController, WKScriptMessageHandler, WKNavigat
         //     available to *all* subsequent navigations, redirects, XHR, fetch, etc.
         let cookie1 = HTTPCookie(properties: [
             .domain   : "ng-plus.com",
-            .path     : "/iOSTest",
+            .path     : "/iOSTest/accessibility",
             .name     : "session_id",
             .value    : "ABC123",
             .secure   : true,// if you load over HTTPS
@@ -111,21 +111,74 @@ class MainWebViewController: UIViewController, WKScriptMessageHandler, WKNavigat
 
         let cookie2 = HTTPCookie(properties: [
             .domain   : "ng-plus.com",
-            .path     : "/iOSTest",
+            .path     : "/iOSTest/accessibility",
             .name     : "logged_in",
-            .secure   : true,// if you load over HTTPS
-            .value    : "sss"
+            .value    : "sss",
+            .secure   : true// if you load over HTTPS
         ])!
         let cookieStore = config.websiteDataStore.httpCookieStore
         cookieStore.setCookie(cookie1) { }
         cookieStore.setCookie(cookie2) { }
         
-        if let url = URL(string: "https://ng-plus.com/iOSTest") {
+        if let url = URL(string: "https://ng-plus.com/iOSTest/accessibility/") {
             var request = URLRequest(url: url)
             // 1. HTTP header (works for the initial request)
             request.addValue("session_id=ABC123; logged_in=true", forHTTPHeaderField: "Cookie")
             mainNavigation = webview.load(request)
         }
+        
+        self.webview?.isAccessibilityElement = false
+        self.webview?.accessibilityTraits = .allowsDirectInteraction
+        
+        /****/
+        // Increase text size based on user's Dynamic Type setting
+        let contentSize = UIApplication.shared.preferredContentSizeCategory
+
+        var zoom: CGFloat = 1.0
+        switch contentSize {
+        case .accessibilityExtraExtraExtraLarge: zoom = 2.0
+        case .accessibilityExtraExtraLarge:      zoom = 1.8
+        case .accessibilityExtraLarge:           zoom = 1.6
+        case .accessibilityLarge:                zoom = 1.4
+        case .extraExtraExtraLarge:              zoom = 1.3
+        case .extraExtraLarge:                   zoom = 1.2
+        case .extraLarge:                        zoom = 1.1
+        default:                                 zoom = 1.0
+        }
+
+        self.webview?.pageZoom = zoom
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(updateZoom),
+            name: UIContentSizeCategory.didChangeNotification,
+            object: nil
+        )
+    }
+    
+    @objc func updateZoom() {
+        let contentSize = UIApplication.shared.preferredContentSizeCategory
+
+        var zoom: CGFloat = 1.0
+        switch contentSize {
+            case .accessibilityExtraExtraExtraLarge:
+                zoom = 2.0
+            case .accessibilityExtraExtraLarge:
+                zoom = 1.8
+            case .accessibilityExtraLarge:
+                zoom = 1.6
+            case .accessibilityLarge:
+                zoom = 1.4
+            case .extraExtraExtraLarge:
+                zoom = 1.3
+            case .extraExtraLarge:
+                zoom = 1.2
+            case .extraLarge:
+                zoom = 1.1
+            default:
+                zoom = 1.0
+        }
+
+        self.webview?.pageZoom = zoom
     }
     
     // MARK: - KVO for Progress
@@ -156,8 +209,24 @@ class MainWebViewController: UIViewController, WKScriptMessageHandler, WKNavigat
                     }
                 })
             }
-        } else if message.name == "" {
+            // Build a Google search URL with parameters
+            var components = URLComponents(string: "https://www.google.com/search")!
+            components.queryItems = [
+                URLQueryItem(name: "q", value: "Swift WebView tutorial"), // Search query
+                URLQueryItem(name: "hl", value: "en"),                    // Language
+                URLQueryItem(name: "source", value: "ios-app")            // Optional source tag
+            ]
             
+            if let url = components.url {
+                if UIApplication.shared.canOpenURL(url) {
+                    UIApplication.shared.open(url)
+                } else {
+                    print("Cannot open URL")
+                }
+            }
+            //
+        } else if message.name == "" {
+
         }
     }
     
